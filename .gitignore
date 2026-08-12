@@ -43,3 +43,6 @@ next-env.d.ts
 # AI agent scaffolding files (regenerated locally by next dev, not tracked)
 CLAUDE.md
 AGENTS.md
+
+.vercel
+.env*

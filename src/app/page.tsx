@@ -8,12 +8,19 @@ import { StatusBadge } from "@/components/ui/badge";
 export const dynamic = "force-dynamic";
 
 async function getFeaturedTournaments() {
-  return prisma.tournament.findMany({
-    where: { isPublic: true, status: { in: ["REGISTRATION_OPEN", "IN_PROGRESS"] } },
-    orderBy: { createdAt: "desc" },
-    take: 3,
-    include: { _count: { select: { participants: true } } },
-  });
+  // The marketing homepage should stay up even if the database is unreachable
+  // (e.g. no production Postgres connected yet) — degrade to an empty list instead
+  // of crashing the whole page. DB-backed pages elsewhere still surface real errors.
+  try {
+    return await prisma.tournament.findMany({
+      where: { isPublic: true, status: { in: ["REGISTRATION_OPEN", "IN_PROGRESS"] } },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+      include: { _count: { select: { participants: true } } },
+    });
+  } catch {
+    return [];
+  }
 }
 
 export default async function HomePage() {
