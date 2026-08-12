@@ -35,7 +35,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -43,6 +43,11 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Generate Next.js route types
+        # tsc needs the `LayoutProps`/`PageProps` helpers Next.js 16 generates from the
+        # app's route tree — `next typegen` produces them without needing a full build.
+        run: npx next typegen
 
       - name: Typecheck
         run: npm run typecheck
