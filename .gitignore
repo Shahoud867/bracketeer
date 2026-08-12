@@ -46,3 +46,8 @@ AGENTS.md
 
 .vercel
 .env*
+
+# Auto-installed AI agent skill files (Vercel Neon integration), not app code
+.agents/
+skills-lock.json
+.claude/

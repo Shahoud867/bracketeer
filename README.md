@@ -4,6 +4,8 @@
 Elimination and Round Robin tournaments with live brackets, standings, predictions, and
 notifications.
 
+🔗 **Live:** [bracketeer-zeta.vercel.app](https://bracketeer-zeta.vercel.app)
+
 Bracketeer began as a C# WinForms + MySQL desktop application built for a university
 Fundamentals of Software Engineering course. This repository is a **from-scratch rebuild**:
 same core problem (automating tournament scheduling, scoring, brackets, and participant
@@ -171,7 +173,13 @@ roadmap.
 
 ## Deployment
 
-1. Provision a Postgres database with any host of your choice and note its connection string.
+The live deployment ([bracketeer-zeta.vercel.app](https://bracketeer-zeta.vercel.app)) runs on
+Vercel with a [Neon](https://neon.tech) Postgres database, provisioned through Vercel's
+Marketplace integration. To stand up your own instance:
+
+1. Provision a Postgres database — any host works (Neon, Supabase, Railway, RDS), or use
+   Vercel's Marketplace: `vercel install neon` provisions and connects one in a couple of
+   commands.
 2. Push this repo to GitHub.
 3. Import the repo into [Vercel](https://vercel.com/new), set the environment variables from
    `.env.example` (production values — a freshly generated `AUTH_SECRET`, your real
@@ -180,6 +188,9 @@ roadmap.
    `DATABASE_URL`, or as a one-off Vercel build step).
 5. Deploy. GitHub Actions (`.github/workflows/ci.yml`) runs lint/typecheck/tests/build on every
    push and PR — treat a red CI run as a deploy blocker.
+
+Demo accounts (see [Getting started](#getting-started) for credentials) are seeded on the live
+deployment too — sign in as the organizer to explore the management dashboard.
 
 ## Security
 

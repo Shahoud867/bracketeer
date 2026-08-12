@@ -198,14 +198,15 @@ this build:
   errors/warnings, clean production build.
 - **CI**: lint + typecheck + full test suite + build run on every push/PR via GitHub Actions,
   against a real ephemeral Postgres service container.
+- **Live production deployment with a real database**: the app is deployed on Vercel
+  (https://bracketeer-zeta.vercel.app) connected to a Neon Postgres database provisioned
+  through Vercel's marketplace integration, with migrations applied and demo data seeded.
+  Verified live: tournament discovery, bracket rendering with correct seeding, stats, and
+  auth pages all work end-to-end against production data. (The Supabase org used earlier in
+  development was at its 2-project free-tier limit, which is why Neon was chosen instead —
+  see §3.)
 
 ### Real, disclosed gaps (not hidden, not fabricated as done)
-- **No live-hosted production database provisioned by this build.** The user's Supabase org
-  was at its 2-project free-tier limit and declined to pause an existing project, so this app
-  intentionally ships **BYO-Postgres**: fully functional against local Docker Postgres and
-  ready to point at any managed Postgres host, but no managed production database is live
-  right now. This is a documented, deliberate scope decision (§3 of this document), not an
-  oversight.
 - **No Playwright/browser-level automated e2e suite.** Core flows were verified manually
   during development, not via a committed, repeatable browser-automation test. This is the
   single highest-value next testing investment.
