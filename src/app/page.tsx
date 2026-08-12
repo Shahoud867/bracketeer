@@ -1,69 +1,100 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Trophy, Users, BarChart3, Bell, Swords, ShieldCheck } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { StatusBadge } from "@/components/ui/badge";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+async function getFeaturedTournaments() {
+  return prisma.tournament.findMany({
+    where: { isPublic: true, status: { in: ["REGISTRATION_OPEN", "IN_PROGRESS"] } },
+    orderBy: { createdAt: "desc" },
+    take: 3,
+    include: { _count: { select: { participants: true } } },
+  });
+}
+
+export default async function HomePage() {
+  const featured = await getFeaturedTournaments();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div>
+      <section className="mx-auto max-w-6xl px-4 pb-16 pt-20 text-center">
+        <span className="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand">
+          <Trophy className="size-3.5" /> Single Elimination & Round Robin
+        </span>
+        <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
+          Run tournaments that feel effortless — for you and everyone watching.
+        </h1>
+        <p className="mx-auto mt-4 max-w-xl text-lg text-muted">
+          Create a bracket, add participants, and let Bracketeer handle scheduling,
+          progression, live standings, and predictions.
+        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Button size="lg" asChild>
+            <Link href="/register">Start organizing — it&apos;s free</Link>
+          </Button>
+          <Button size="lg" variant="secondary" asChild>
+            <Link href="/tournaments">Browse tournaments</Link>
+          </Button>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-20">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            { icon: Swords, title: "Dynamic brackets", desc: "Automatic seeding, byes, and progression the moment a score is entered." },
+            { icon: Users, title: "Participant management", desc: "Self-registration or organizer-managed rosters, with approval workflows." },
+            { icon: BarChart3, title: "Live stats", desc: "Progress bars, standings, and a champion announcement the moment it's decided." },
+            { icon: Trophy, title: "Predictions", desc: "Everyone can call the winner before a match starts — duplicates blocked." },
+            { icon: Bell, title: "Notifications", desc: "Schedule, start, and end alerts, plus organizer announcements." },
+            { icon: ShieldCheck, title: "Role-based access", desc: "Organizers control their tournaments; participants see exactly what they need." },
+          ].map((f) => (
+            <Card key={f.title}>
+              <CardHeader>
+                <span className="grid size-9 place-items-center rounded-lg bg-brand-soft text-brand">
+                  <f.icon className="size-4.5" />
+                </span>
+                <CardTitle className="mt-2">{f.title}</CardTitle>
+                <CardDescription>{f.desc}</CardDescription>
+              </CardHeader>
+            </Card>
+          ))}
         </div>
-      </main>
+      </section>
+
+      {featured.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 pb-24">
+          <div className="mb-6 flex items-center justify-between">
+            <h2 className="text-2xl font-semibold">Happening now</h2>
+            <Link href="/tournaments" className="text-sm text-brand hover:underline">
+              View all →
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((t) => (
+              <Link key={t.id} href={`/tournaments/${t.slug}`}>
+                <Card className="h-full transition hover:border-brand">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <StatusBadge status={t.status} />
+                      <span className="text-xs text-muted">
+                        {t._count.participants}/{t.maxParticipants} players
+                      </span>
+                    </div>
+                    <CardTitle className="mt-2">{t.name}</CardTitle>
+                    <CardDescription>
+                      {t.format === "SINGLE_ELIMINATION" ? "Single Elimination" : "Round Robin"}
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

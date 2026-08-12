@@ -1,0 +1,225 @@
+// Bracketeer — Prisma schema
+// PostgreSQL. See BLUEPRINT.md §7-8 for design rationale.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  PARTICIPANT
+  ORGANIZER
+  ADMIN
+}
+
+enum TournamentFormat {
+  SINGLE_ELIMINATION
+  ROUND_ROBIN
+}
+
+enum TournamentStatus {
+  DRAFT // being configured by organizer, not visible publicly
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ParticipantStatus {
+  PENDING // awaiting organizer approval (if approval required)
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum MatchStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  BYE // auto-advance, no real opponent
+  CANCELLED
+}
+
+enum NotificationType {
+  SYSTEM_SCHEDULE
+  SYSTEM_START
+  SYSTEM_END
+  ORGANIZER_ANNOUNCEMENT
+  PREDICTION_RESULT
+  MATCH_REMINDER
+}
+
+// ---------- Core models ----------
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  role          Role     @default(PARTICIPANT)
+  avatarUrl     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  organizedTournaments Tournament[]      @relation("OrganizerTournaments")
+  participations       Participant[]
+  predictions           Prediction[]
+  notifications         Notification[]
+  auditLogs              AuditLog[]
+
+  @@index([email])
+}
+
+model Tournament {
+  id                String            @id @default(cuid())
+  name              String
+  slug              String            @unique
+  description       String?
+  bannerUrl         String?
+  format             TournamentFormat
+  status             TournamentStatus  @default(DRAFT)
+  maxParticipants    Int
+  isPublic           Boolean           @default(true)
+  registrationOpensAt  DateTime?
+  registrationClosesAt DateTime?
+  startsAt             DateTime?
+  endsAt                DateTime?
+  requiresApproval      Boolean          @default(false)
+  // Round-robin specific: points awarded per win/draw/loss
+  winPoints          Int               @default(3)
+  drawPoints         Int               @default(1)
+  lossPoints         Int               @default(0)
+
+  organizerId String
+  organizer   User   @relation("OrganizerTournaments", fields: [organizerId], references: [id])
+
+  participants  Participant[]
+  matches       Match[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizerId])
+  @@index([status])
+  @@index([slug])
+}
+
+model Participant {
+  id           String            @id @default(cuid())
+  displayName  String // team/player name shown in bracket (may differ from user name)
+  seed         Int? // null until seeded at bracket generation
+  status       ParticipantStatus @default(APPROVED)
+
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+
+  matchesAsA Match[] @relation("MatchParticipantA")
+  matchesAsB Match[] @relation("MatchParticipantB")
+  matchesWon Match[] @relation("MatchWinner")
+
+  createdAt DateTime @default(now())
+
+  @@unique([tournamentId, userId])
+  @@index([tournamentId])
+}
+
+model Match {
+  id           String      @id @default(cuid())
+  tournamentId String
+  tournament   Tournament  @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  round        Int // 1-indexed round number
+  position     Int // position within the round, used to render bracket tree & derive next match
+  status       MatchStatus @default(SCHEDULED)
+
+  participantAId String?
+  participantA    Participant? @relation("MatchParticipantA", fields: [participantAId], references: [id])
+  participantBId String?
+  participantB    Participant? @relation("MatchParticipantB", fields: [participantBId], references: [id])
+
+  scoreA Int?
+  scoreB Int?
+
+  winnerId String?
+  winner   Participant? @relation("MatchWinner", fields: [winnerId], references: [id])
+
+  // Single elimination: which match the winner advances into (+ slot A or B)
+  nextMatchId   String?
+  nextMatchSlot String? // "A" | "B"
+
+  scheduledAt DateTime?
+  completedAt DateTime?
+
+  predictions Prediction[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tournamentId, round])
+  @@index([nextMatchId])
+}
+
+model Prediction {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id])
+  matchId String
+  match   Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  predictedWinnerId String
+
+  createdAt DateTime @default(now())
+  correct   Boolean? // filled in once the match completes
+
+  @@unique([userId, matchId]) // duplicate prevention, enforced at the DB level
+  @@index([matchId])
+}
+
+model Notification {
+  id           String            @id @default(cuid())
+  type         NotificationType
+  title        String
+  body         String
+  expiresAt    DateTime?
+
+  // null recipientId = broadcast to everyone following/participating in the tournament
+  recipientId  String?
+  recipient    User?             @relation(fields: [recipientId], references: [id])
+
+  tournamentId String?
+  tournament   Tournament?       @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  readAt       DateTime?
+  createdAt    DateTime          @default(now())
+
+  @@index([recipientId])
+  @@index([tournamentId])
+}
+
+model AuditLog {
+  id           String     @id @default(cuid())
+  actorId      String
+  actor        User       @relation(fields: [actorId], references: [id])
+  tournamentId String?
+  tournament   Tournament? @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+
+  action       String // e.g. "MATCH_SCORE_ENTERED", "PARTICIPANT_REMOVED"
+  metadata     Json?
+
+  createdAt    DateTime   @default(now())
+
+  @@index([tournamentId])
+  @@index([actorId])
+}
